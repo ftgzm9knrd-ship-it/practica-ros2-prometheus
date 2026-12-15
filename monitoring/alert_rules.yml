@@ -1,2 +1,77 @@
 # TODO 5: implementar las cinco reglas descritas en el README.
-groups: []
+groups:
+  - name: ros2_robot
+    rules:
+      - alert: ROS2ExporterDown
+        expr: up{job="ros2_robot"} == 0
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Exportador ROS 2 no disponible"
+          description: "Prometheus no puede leer /metrics de {{ $labels.instance }} desde hace más de 15 s."
+
+      - alert: InvalidRobotCommands
+        expr: sum(increase(ros2_invalid_commands_total[1m])) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: "Comandos inválidos en /cmd_vel"
+          description: "Se han observado {{ $value | printf \"%.0f\" }} comandos inválidos (fuera de rango o no finitos) en el último minuto."
+
+      - alert: RobotCommunicationLost
+        expr: time() - ros2_last_message_timestamp_seconds > 5
+        for: 10s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Sin comandos en /cmd_vel"
+          description: "Han pasado {{ $value | printf \"%.0f\" }} s desde el último comando recibido."
+
+      - alert: RobotBatteryLow
+        expr: ros2_robot_battery_percent < 20
+        for: 10s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Batería baja"
+          description: "La batería simulada está al {{ $value | printf \"%.1f\" }} %."
+
+      - alert: HighCommandFrequency
+        expr: rate(ros2_messages_total{topic="/cmd_vel"}[1m]) > 30
+        for: 10s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Frecuencia de comandos anómala"
+          description: "Se reciben {{ $value | printf \"%.1f\" }} comandos/s en /cmd_vel (normal: ~10 Hz)."
+
+  # Ampliación (Node Exporter): recursos de la máquina.
+  - name: rendimiento_maquina
+    rules:
+      - alert: CPUAlta
+        expr: 100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[1m])) * 100) > 85
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "CPU por encima del 85 %"
+          description: "Uso de CPU: {{ $value | printf \"%.1f\" }} %."
+
+      - alert: MemoriaAlta
+        expr: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100 > 90
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Memoria RAM por encima del 90 %"
+          description: "Uso de memoria: {{ $value | printf \"%.1f\" }} %."
+
+      - alert: DiscoCasiLleno
+        expr: node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"} * 100 < 10
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Menos del 10 % de disco libre"
+          description: "Espacio libre: {{ $value | printf \"%.1f\" }} %."
