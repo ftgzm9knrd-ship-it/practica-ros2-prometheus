@@ -23,16 +23,16 @@ Valores anotados durante el funcionamiento normal (experimento E1):
 
 | Consulta | Valor observado | Captura |
 |---|---|---|
-| Disponibilidad | 1 | `evidencias/images/B_up.png` |
-| Mensajes | **/cmd_vel** 6268 y **/robot/status** 627  | `evidencias/images/B_mensajes.png` |
-| Frecuencia de comandos | 10.000727325623682  | `evidencias/images/B_frecuencia.png` |
-| Velocidad lineal / angular | 0.3 y 0.1 | `evidencias/images/B_velocidades.png` |
-| Comandos inválidos (1 min) | 0 | `evidencias/images/B_invalidos.png` |
-| Batería | Línea descendente | `evidencias/images/B_bateria.png` |
-| Tiempo desde último comando | 4.947525978088379 | `evidencias/images/B_ultimo_comando.png` |
-| Errores (5 min) | 0 | `evidencias/images/B_errores.png` |
-| Percentil 95 del callback | 0.00009950657894736845 | `evidencias/images/B_p95.png` |
-| Duración media del callback | 0.000052589509098404296 | `evidencias/images/B_media.png` |
+| Disponibilidad | 1 | ![evidencias/images/B_up.png](evidencias/images/B_up.png) |
+| Mensajes | **/cmd_vel** 6268 y **/robot/status** 627  | ![evidencias/images/B_mensajes.png](../evidencias/images/B_mensajes.png) |
+| Frecuencia de comandos | 10.000727325623682  | ![evidencias/images/B_frecuencia.png](../evidencias/images/B_frecuencia.png) |
+| Velocidad lineal / angular | 0.3 y 0.1 | ![evidencias/images/B_velocidades.png](../evidencias/images/B_velocidades.png)  |
+| Comandos inválidos (1 min) | 0 | ![evidencias/images/B_invalidos.png](../evidencias/images/B_invalidos.png)|
+| Batería | Línea descendente | ![evidencias/images/B_bateria.png](../evidencias/images/B_bateria.png)|
+| Tiempo desde último comando | 4.947525978088379 | ![evidencias/images/B_ultimo_comando.png](../evidencias/images/B_ultimo_comando.png)|
+| Errores (5 min) | 0 | ![evidencias/images/B_errores.png](../evidencias/images/B_errores.png) |
+| Percentil 95 del callback | 0.00009950657894736845 | ![evidencias/images/B_p95.png](../evidencias/images/B_p95.png) |
+| Duración media del callback | 0.000052589509098404296 | ![evidencias/images/B_media.png](../evidencias/images/B_media.png) |
 
 ## Percentil 95 frente a media
 

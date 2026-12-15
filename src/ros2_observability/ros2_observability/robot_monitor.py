@@ -35,6 +35,28 @@ MALFORMED_STATUS = Counter(
     'ros2_malformed_status_total', 'Malformed /robot/status messages discarded')
 
 
+def classify_command(linear, angular):
+    """Devuelve None si el comando es válido, o el motivo ('non_finite' / 'out_of_range')."""
+    if not (math.isfinite(linear) and math.isfinite(angular)):
+        return 'non_finite'
+    if abs(linear) > MAX_LINEAR_MPS or abs(angular) > MAX_ANGULAR_RADPS:
+        return 'out_of_range'
+    return None
+
+
+def error_increment(previous, current):
+    """Incremento a sumar al Counter de errores; nunca negativo.
+
+    previous=None: primera muestra, se toma como línea base (0).
+    current < previous: el controlador se ha reiniciado; se suman los errores desde el reinicio.
+    """
+    if previous is None:
+        return 0
+    if current >= previous:
+        return current - previous
+    return current
+
+
 class RobotMonitor(Node):
     def __init__(self):
         super().__init__('robot_monitor')
@@ -68,17 +90,15 @@ class RobotMonitor(Node):
             MESSAGES.labels(topic='/cmd_vel').inc()
             LAST_COMMAND_TS.set(time.time())
             linear, angular = msg.linear.x, msg.angular.z
+            reason = classify_command(linear, angular)
 
-            if not (math.isfinite(linear) and math.isfinite(angular)):
-                INVALID_COMMANDS.labels(reason='non_finite').inc()
-                return
+            # Velocidad "solicitada": se registra aunque esté fuera de rango (no si no es finita).
+            if reason != 'non_finite':
+                LINEAR_VELOCITY.set(linear)
+                ANGULAR_VELOCITY.set(angular)
 
-            # Velocidad "solicitada": se registra aunque esté fuera de rango.
-            LINEAR_VELOCITY.set(linear)
-            ANGULAR_VELOCITY.set(angular)
-
-            if abs(linear) > MAX_LINEAR_MPS or abs(angular) > MAX_ANGULAR_RADPS:
-                INVALID_COMMANDS.labels(reason='out_of_range').inc()
+            if reason is not None:
+                INVALID_COMMANDS.labels(reason=reason).inc()
 
     def status_callback(self, msg):
         MESSAGES.labels(topic='/robot/status').inc()
@@ -92,20 +112,12 @@ class RobotMonitor(Node):
         battery, errors = status
         BATTERY.set(battery)
 
-        if self.previous_errors is None:
-            # Primera muestra: se toma como línea base y no se suma,
-            # porque no sabemos cuándo ocurrieron esos errores.
-            pass
-        elif errors >= self.previous_errors:
-            delta = errors - self.previous_errors
-            if delta:
-                ROBOT_ERRORS.inc(delta)
-        else:
-            # El contador del controlador ha bajado: se ha reiniciado.
-            # Se suman los errores desde el reinicio; el Counter nunca decrece.
+        # Primera muestra = línea base; si el contador baja, el controlador se reinició.
+        if self.previous_errors is not None and errors < self.previous_errors:
             self.get_logger().info('Controller restart detected (error counter reset)')
-            if errors:
-                ROBOT_ERRORS.inc(errors)
+        delta = error_increment(self.previous_errors, errors)
+        if delta:
+            ROBOT_ERRORS.inc(delta)
         self.previous_errors = errors
 
     @staticmethod
